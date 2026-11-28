@@ -24,19 +24,28 @@ Merged in [openwrt/mt76](https://github.com/openwrt/mt76), but not part of stock
 * Added support for `0x7592` EEPROM chip ID
 * Short frames looped back on power-save entry are no longer dropped
 * Global station WCID is now initialized
+* Removed dead WEP handling code from mt7603 key management
+* RX PN (replay) check for group addressed frames, so frames are no longer dropped as replays after a GTK rekey
+* Validated MCU response length (no out-of-bounds read on a truncated firmware response)
+* No deadlock on a failed channel config (the reset now runs asynchronously from `mac_work`)
+* Consecutive failed PSE resets are tracked with their own counter
+* Simplified tx power calculation via `mt76_get_power_bound()`
 
 #### Custom fixes
 Only in this fork, not part of upstream mt76:
 * Switched to RCPI for accurate RSSI calculation (dropped broken `rssi_offset`)
 * Force SMPS mode to be reapplied on association
 * Dynamic EDCA params update on slot time change events
-* Removed dead WEP handling code from mt7603 key management
 * Added hwmon temperature sensor (`temp1_input`, read from the chip's thermal ADC with the factory EEPROM calibration)
+* TX power set by the user now actually changes the RF output: the power drop is passed to the firmware in `SET_TX_POWER_CTRL` ([openwrt/mt76#981](https://github.com/openwrt/mt76/issues/981))
+* Dynamic sensitivity can step down from its initial state (0), so the -92 dBm threshold is applied again
+* Fixed firmware load failure (`Timeout waiting for firmware to initialize`) caused by upstream masking BIT(30) of the negative legacy MCU command ids
 
 ### Changes in this repository (compared to stock OpenWrt 25.12)
-* `mt76`: source switched to the [kidala123/mt76](https://github.com/kidala123/mt76) fork, pinned to `4c00063f` (2026-10-17) instead of `39c960c3` (2026-03-19). Mirror hash check is disabled (`PKG_MIRROR_HASH:=skip`)
+* `mt76`: source switched to the [kidala123/mt76](https://github.com/kidala123/mt76) fork, pinned to `9a908969` (2026-11-28) instead of `39c960c3` (2026-03-19). Mirror hash check is disabled (`PKG_MIRROR_HASH:=skip`)
 * `mt76`: removed the stock backport patches from `package/kernel/mt76/patches`, since the fork already includes them. Three of them are not in the fork, and none affects the MT7628: mt7996 hif2 WED, mt7921 CLC records, Airoha NPU dependency tracking
 * `mac80211`: backported 5 patches from OpenWrt main that the newer `mt76` needs to build: `ieee80211_txq_aql_pending()`, interface and station iteration helpers, `assoc_link_id` reporting for non-MLD stations, airtime weight change notification
+* `mac80211`: backported the `NL80211_IFTYPE_NAN_DATA` interface type enum, which the newer `mt76` refers to. Only the enum is added (same uapi position as upstream); the NAN data path itself is not, and no driver advertises it
 * Build config for the Cudy LT300 v3 is tracked in git (`.config`)
 * `video` feed disabled in `feeds.conf.default`
 * Removed the `/etc/profile.d/apk-cheatsheet.sh` login banner (`opkg` to `apk` hints)
