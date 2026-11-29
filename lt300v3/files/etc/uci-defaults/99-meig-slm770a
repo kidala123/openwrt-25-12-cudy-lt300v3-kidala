@@ -7,6 +7,7 @@ uci set sms_tool_js.@sms_tool_js[0].readport='/dev/ttyUSB2'
 uci set sms_tool_js.@sms_tool_js[0].sendport='/dev/ttyUSB2'
 uci set sms_tool_js.@sms_tool_js[0].ussdport='/dev/ttyUSB2'
 uci set sms_tool_js.@sms_tool_js[0].atport='/dev/ttyUSB2'
+uci set sms_tool_js.@sms_tool_js[0].callport='/dev/ttyUSB2'
 uci commit sms_tool_js
 
 uci set atcommands.@atcommands[0].set_port='/dev/ttyUSB2'

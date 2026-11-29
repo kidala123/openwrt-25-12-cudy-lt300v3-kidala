@@ -1,6 +1,15 @@
 #!/bin/sh
+uci add_list network.lan.ipaddr='192.168.10.1'
+uci commit network
+
+uci del system.led_internet.mode
+uci add_list system.led_internet.mode='link'
+uci commit system
+
+wifi config
 uci set wireless.radio0.disabled='0'
 uci set wireless.radio0.cell_density='1'
+uci set wireless.default_radio0.disabled='0'
 uci set wireless.default_radio0.ssid='Cudy_LT300v3'
 uci set wireless.default_radio0.encryption='psk2'
 uci set wireless.default_radio0.key='12345678'
