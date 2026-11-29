@@ -57,6 +57,7 @@ Full list: `grep '^CONFIG_PACKAGE_.*=y' lt300v3/config/lt300v3.config`.
 - `10-lt300v3`: LAN +192.168.10.1, led_internet mode link; radio0 enabled, `cell_density 1`, SSID `Cudy_LT300v3`, WPA2-PSK `12345678`
 - `99-meig-slm770a`: `/dev/ttyUSB2` + `wwan` for 3ginfo-lite, sms-tool-js, atcommands,
   modemband; modem defined in modemdata
+- `/usr/bin/signal-led.sh` (cron, every minute): white:signal1..3 from RSRP (0 = no signal)
 - `/usr/bin/band.sh`: console band manager (`band.sh /dev/ttyUSB2 show|info|set "3 20"|all`)
 
 ## Updating a vendored package

@@ -14,3 +14,5 @@ uci set wireless.default_radio0.ssid='Cudy_LT300v3'
 uci set wireless.default_radio0.encryption='psk2'
 uci set wireless.default_radio0.key='12345678'
 uci commit wireless
+
+echo "* * * * * /usr/bin/signal-led.sh" >> /etc/crontabs/root
