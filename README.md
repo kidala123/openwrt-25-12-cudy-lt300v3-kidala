@@ -4,12 +4,26 @@ Custom OpenWrt 25.12 image tailored for the **Cudy LT300 v3** (MediaTek MT7628AN
 
 Dirt-cheap hardware, but carries a well-documented, highly flexible internal modem with full AT command access (IMEI change, raw cellular telemetry, SMS). Built specifically to serve as a reliable LTE gateway and lightweight automation box.
 
-### Pre-installed Packages
-* `sms-tool`
-* `curl`
+## Pre-installed Packages
+
+* `sms-tool`, `comgt`, `uqmi`
+* `luci-app-3ginfo-lite`, `luci-app-modemdata`, `luci-app-modemband`
+* `luci-app-sms-tool-js`, `luci-app-atcommands`, `luci-app-lite-watchdog`
 * `luci-app-sqm`
-* `python3-light`
-* `watchcat`
+* `curl`
+
+## Defaults (first boot)
+
+* LAN: `192.168.10.1`
+* Wi-Fi: `Cudy_LT300v3` / `12345678`, cell density 1
+* LED internet: link
+* Modem: `/dev/ttyUSB2`, interface `wwan` (3ginfo, SMS, AT, modemband, modemdata)
+* `signal-led.sh` (cron): signal LEDs 1–3 from RSRP, off = no signal
+
+## Build
+```   
+./start.sh build
+```
 
 ### Wi-Fi Backports & Fixes (compared to stock OpenWrt 25.12)
 Includes upstream backports for `mac80211` and an updated `mt76` tree with key `mt7603` fixes.
