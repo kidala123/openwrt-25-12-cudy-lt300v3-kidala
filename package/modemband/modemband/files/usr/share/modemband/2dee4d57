@@ -1,0 +1,56 @@
+# MeiG SLM770A-R (Cudy LT300 v3)
+# bands via AT^SYSCFGEX (Huawei-style)
+
+_DEVICE=/dev/ttyUSB2
+_DEFAULT_LTE_BANDS="1 3 5 7 8 20 28"
+
+getinfo() {
+	O=$(sms_tool -d $_DEVICE at "ATI" | tr -d '\r')
+	M=$(echo "$O" | awk -F': ' '/^Model:/ {print $2}')
+	echo "MeiG ${M:-SLM770A}"
+}
+
+getsupportedbands() {
+	echo "$_DEFAULT_LTE_BANDS"
+}
+
+getbands() {
+	O=$(sms_tool -d $_DEVICE at "AT^SYSCFGEX?" | tr -d '\r')
+	HEX=$(echo "$O" | awk -F[:,] '/^\^SYSCFGEX:/ {gsub(/[ "]/,"",$6); print $6}')
+	[ -z "$HEX" ] && return
+	case "$HEX" in
+		[0-9A-Fa-f]*) ;;
+		*) getsupportedbands; return ;;
+	esac
+	B=$(hextobands "0x$HEX")
+	OUT=""
+	for S in $_DEFAULT_LTE_BANDS; do
+		for X in $B; do
+			[ "$S" = "$X" ] && OUT="$OUT$S "
+		done
+	done
+	echo "$OUT"
+}
+
+setbands() {
+	BANDS="$1"
+	if [ "$BANDS" = "default" ]; then
+		sms_tool -d $_DEVICE at "AT^SYSCFGEX=\"00\",all,0,2,all,all,,,1"
+	else
+		F=""
+		for X in $BANDS; do
+			for S in $_DEFAULT_LTE_BANDS; do
+				[ "$S" = "$X" ] && F="$F$S "
+			done
+		done
+		[ -z "$F" ] && return
+		HEX=$(bandstohex "$F" | tr 'a-f' 'A-F')
+		O=$(sms_tool -d $_DEVICE at "AT^SYSCFGEX?" | tr -d '\r')
+		MODE=$(echo "$O" | awk -F[:,] '/^\^SYSCFGEX:/ {gsub(/[ "]/,"",$2); print $2}')
+		sms_tool -d $_DEVICE at "AT^SYSCFGEX=\"${MODE:-03}\",40000000,3,2,$HEX,0,,,1"
+	fi
+	sms_tool -d $_DEVICE at "AT+CFUN=0" >/dev/null
+	sleep 3
+	sms_tool -d $_DEVICE at "AT+CFUN=1" >/dev/null
+	( sleep 5; ifup wwan ) >/dev/null 2>&1 &
+}

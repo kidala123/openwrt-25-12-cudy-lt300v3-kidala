@@ -1,0 +1,55 @@
+#!/bin/sh
+# Out-of-box config for MeiG SLM770A (Cudy LT300 v3): AT port /dev/ttyUSB2, data iface wwan
+
+P=/dev/ttyUSB2
+IF=wwan
+
+# 3ginfo-lite
+if uci -q get 3ginfo.@3ginfo[0] >/dev/null; then
+	uci set 3ginfo.@3ginfo[0].network="$IF"
+	uci set 3ginfo.@3ginfo[0].device="$P"
+	uci commit 3ginfo
+fi
+
+# sms-tool-js (SMS, USSD, AT)
+if uci -q get sms_tool_js.@sms_tool_js[0] >/dev/null; then
+	for o in readport sendport ussdport atport; do
+		uci set sms_tool_js.@sms_tool_js[0].$o="$P"
+	done
+	uci commit sms_tool_js
+fi
+
+# atcommands
+if uci -q get atcommands.@atcommands[0] >/dev/null; then
+	uci set atcommands.@atcommands[0].set_port="$P"
+	uci commit atcommands
+fi
+
+# atinout (if still installed)
+if uci -q get atinout.@atinout[0] >/dev/null; then
+	uci set atinout.@atinout[0].set_port="$P"
+	uci commit atinout
+fi
+
+# modemband
+if uci -q get modemband.@modemband[0] >/dev/null; then
+	uci set modemband.@modemband[0].iface="$IF"
+	uci commit modemband
+fi
+
+# modemdata: define the modem once
+if uci -q show defmodems >/dev/null && ! uci -q get defmodems.@defmodems[0] >/dev/null; then
+	uci add defmodems defmodems >/dev/null
+	uci set defmodems.@defmodems[-1].modem='MeiG SLM770A-R'
+	uci set defmodems.@defmodems[-1].skip_pkgcheck='0'
+	uci set defmodems.@defmodems[-1].modemdata='serial'
+	uci set defmodems.@defmodems[-1].comm_port="$P"
+	uci set defmodems.@defmodems[-1].comm_serial="$P"
+	uci set defmodems.@defmodems[-1].forced_plmn='0'
+	uci set defmodems.@defmodems[-1].forced_plmn_serial='0'
+	uci set defmodems.@defmodems[-1].network="$IF"
+	uci commit defmodems
+fi
+
+rm -rf /tmp/luci-indexcache /tmp/luci-modulecache
+exit 0

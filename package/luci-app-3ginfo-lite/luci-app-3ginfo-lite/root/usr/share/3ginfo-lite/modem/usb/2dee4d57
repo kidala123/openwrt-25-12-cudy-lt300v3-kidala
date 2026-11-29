@@ -1,0 +1,85 @@
+# MeiG SLM770A-R (ASR/Marvell) - Cudy LT300 v3
+
+if [ "$REGOK" = "1" ]; then
+
+# RSSI from CSQ
+O=$(sms_tool -d $DEVICE at "AT+CSQ")
+T=$(echo "$O" | awk -F[,:] '/^\+CSQ/ {gsub(/[ \r]/,"",$2); print $2}')
+if [ -n "$T" ] && [ "$T" -ge 0 ] 2>/dev/null && [ "$T" -le 31 ]; then
+	RSSI=$((T * 2 - 113))
+fi
+
+# RSRQ / RSRP from CESQ
+O=$(sms_tool -d $DEVICE at "AT+CESQ")
+T=$(echo "$O" | awk -F[,:] '/^\+CESQ/ {gsub(/[ \r]/,"",$6); if ($6!="" && $6!=255) printf "%.1f", -20 + $6*0.5}')
+[ -n "$T" ] && RSRQ="$T"
+T=$(echo "$O" | awk -F[,:] '/^\+CESQ/ {gsub(/[ \r]/,"",$7); if ($7!="" && $7!=255) print $7-141}')
+[ -n "$T" ] && RSRP="$T"
+
+# TAC from CEREG
+O=$(sms_tool -d $DEVICE at "AT+CEREG?")
+T=$(echo "$O" | awk -F[,] '/^\+CEREG/ {gsub(/[ "\r]/,"",$3); print $3}')
+if [ -n "$T" ]; then
+	TAC_HEX=$(printf "%X" "0x$T")
+	TAC_DEC=$(printf "%d" "0x$T")
+fi
+
+# Cell info (MeiG SGCELLINFOEX, as on SLM750) - only if modem answers
+O=$(sms_tool -d $DEVICE at "AT+SGCELLINFOEX?" | tr -d '\r')
+T=$(echo "$O" | awk -F[:] '/^BAND:/ {print $2}' | tr -cd '0-9')
+if [ -n "$T" ]; then
+	BW=$(echo "$O" | awk -F[:] '/^LTE_BANDWIDTH:/ {print $2}' | tr -cd '0-9')
+	case $BW in
+		6) BW="1.4";; 15) BW="3";; 25) BW="5";; 50) BW="10";; 75) BW="15";; 100) BW="20";; *) BW="";;
+	esac
+	PBAND="$(band4g ${T})"
+	[ -n "$BW" ] && PBAND="$PBAND @$BW MHz"
+fi
+T=$(echo "$O" | awk -F[:] '/^PHYSICAL_CELL_ID:/ {print $2}' | tr -cd '0-9')
+[ -n "$T" ] && PCI="$T"
+T=$(echo "$O" | awk -F[:] '/^DL CHANNEL:/ {print $2}' | tr -cd '0-9')
+[ -n "$T" ] && EARFCN="$T"
+T=$(echo "$O" | awk -F[:] '/^SINR:/ {v=$2; gsub(/[^0-9-]/,"",v); if (v!="") printf "%.1f", v/5-20}')
+[ -n "$T" ] && SINR="$T"
+
+# Mode (FDD LTE / TDD LTE)
+O=$(sms_tool -d $DEVICE at "AT^SYSINFOEX")
+T=$(echo "$O" | awk -F'"' '/^\^SYSINFOEX/ {print $4}')
+[ -n "$T" ] && MODE="$T"
+
+fi
+
+# Temperature - only if modem answers (numbers only, max of all sensors)
+O=$(sms_tool -d $DEVICE at "AT+TEMP" | tr -d '\r')
+T=$(echo "$O" | grep '^+TEMP' | cut -d: -f2- | grep -oE '[-]?[0-9]+' | awk '$1>-40 && $1<150' | sort -rn | head -n1)
+[ -n "$T" ] && TEMP="$T &deg;C"
+
+# IMEI
+O=$(sms_tool -d $DEVICE at "AT+CGSN")
+T=$(echo "$O" | grep -o '[0-9]\{15\}' | head -1)
+[ -n "$T" ] && NR_IMEI="$T"
+
+# IMSI
+O=$(sms_tool -d $DEVICE at "AT+CIMI")
+T=$(echo "$O" | grep -o '[0-9]\{14,15\}' | head -1)
+[ -n "$T" ] && NR_IMSI="$T"
+
+# ICCID
+for c in "AT+ICCID" "AT+CCID"; do
+	O=$(sms_tool -d $DEVICE at "$c")
+	T=$(echo "$O" | grep -o '[0-9][0-9A-Fa-f]\{17,21\}' | head -1)
+	[ -n "$T" ] && { NR_ICCID="$T"; break; }
+done
+
+# Model / Firmware
+O=$(sms_tool -d $DEVICE at "ATI" | tr -d '\r')
+MODEL="MeiG $(echo "$O" | awk -F': ' '/^Model:/ {print $2}' | tr -d '"\\')"
+FW=$(echo "$O" | awk -F': ' '/^Revision:/ {print $2}' | tr -d '"\\')
+
+# Protocol
+PV=$(awk 'BEGIN{RS=""} /Vendor=2dee ProdID=4d57/' /sys/kernel/debug/usb/devices 2>/dev/null)
+if echo "$PV" | grep -q "Driver=qmi_wwan"; then PROTO="qmi"
+elif echo "$PV" | grep -q "Driver=cdc_mbim"; then PROTO="mbim"
+elif echo "$PV" | grep -q "Driver=cdc_ether"; then PROTO="ecm"
+elif echo "$PV" | grep -q "Driver=rndis_host"; then PROTO="rndis"
+fi

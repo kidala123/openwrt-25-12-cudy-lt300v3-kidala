@@ -1,0 +1,24 @@
+#!/bin/sh
+# Default Wi-Fi for Cudy LT300 v3: radio0 on, cell_density 1, SSID Cudy_LT300v3, WPA2-PSK
+
+uci -q get wireless.radio0 >/dev/null || wifi config >/dev/null 2>&1
+# radio not detected yet -> keep this script and retry on next boot
+uci -q get wireless.radio0 >/dev/null || exit 1
+
+IFACE=$(uci show wireless | awk -F'[.=]' '/=wifi-iface$/ {s=$2} /\.device=.radio0.$/ {print s; exit}')
+if [ -z "$IFACE" ]; then
+	IFACE=default_radio0
+	uci set wireless.$IFACE=wifi-iface
+	uci set wireless.$IFACE.device='radio0'
+	uci set wireless.$IFACE.network='lan'
+	uci set wireless.$IFACE.mode='ap'
+fi
+
+uci set wireless.radio0.disabled='0'
+uci set wireless.radio0.cell_density='1'
+uci -q delete wireless.$IFACE.disabled
+uci set wireless.$IFACE.ssid='Cudy_LT300v3'
+uci set wireless.$IFACE.encryption='psk2'
+uci set wireless.$IFACE.key='12345678'
+uci commit wireless
+exit 0

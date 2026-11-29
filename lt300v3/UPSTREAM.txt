@@ -1,0 +1,8 @@
+package/luci-app-3ginfo-lite https://github.com/4IceG/luci-app-3ginfo-lite.git 060026c
+package/luci-app-atcommands https://github.com/4IceG/luci-app-atcommands.git 5bc400c
+package/luci-app-lite-watchdog https://github.com/4IceG/luci-app-lite-watchdog.git a2a98b1
+package/luci-app-modemband https://github.com/4IceG/luci-app-modemband.git 9d24772
+package/luci-app-modemdata https://github.com/4IceG/luci-app-modemdata.git 502bc31
+package/luci-app-sms-tool-js https://github.com/4IceG/luci-app-sms-tool-js.git a05daae
+package/modemband https://github.com/obsy/modemband.git 0a70ccf
+package/modemdata https://github.com/obsy/modemdata.git fbdc0b6
